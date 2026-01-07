@@ -1,0 +1,19 @@
+
+#///////////////////////////
+# Cocos Creator 3D Project
+#///////////////////////////
+library/
+temp/
+local/
+build/
+native
+#//////////////////////////
+# NPM
+#//////////////////////////
+node_modules/
+
+.DS_Store
+*/.DS_Store
+.history
+
+extensions/*/package-lock.json

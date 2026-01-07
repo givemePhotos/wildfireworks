@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>亡灵测试服token获取</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f7f7f7; padding: 40px; }
+    .container { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px #0001; max-width: 400px; margin: auto; padding: 32px; }
+    label { display: block; margin-bottom: 8px; font-weight: bold; }
+    .input-group { margin-bottom: 16px; }
+    input[type="text"], input[type="number"] { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+    .btn-group { display: flex; gap: 10px; margin-bottom: 0; }
+    button { flex: 1; padding: 10px; background: #2d8cf0; color: #fff; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; transition: background 0.2s; }
+    button:last-child { background: #f56c6c; }
+    button:hover { filter: brightness(0.95); }
+    .result { margin-top: 24px; padding: 12px; background: #f0f9eb; border-radius: 4px; color: #333; word-break: break-all; }
+    .error { background: #fff1f0; color: #d93025; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="input-group">
+      <label for="game_id">game_id：</label>
+      <input type="number" id="game_id" placeholder="请输入game_id" value="200021">
+    </div>
+    <div class="input-group">
+      <label for="user_id">user_id：</label>
+      <input type="text" id="user_id" placeholder="请输入user_id" value="gq010101">
+    </div>
+    <div class="btn-group">
+      <button id="getTokenBtn">测试服token</button>
+      <button id="getTokenBtnProd">正式服token</button>
+    </div>
+    <div id="result" class="result" style="display:none;"></div>
+  </div>
+  <script>
+    function getOtkFromUrl(url) {
+      try {
+        const match = url.match(/[?&]otk=([^&#]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+      } catch (e) { return ''; }
+    }
+    function requestToken(apiUrl) {
+      const userId = document.getElementById('user_id').value.trim();
+      const gameId = document.getElementById('game_id').value.trim();
+      const resultDiv = document.getElementById('result');
+      resultDiv.style.display = 'none';
+      resultDiv.className = 'result';
+      if (!userId) {
+        resultDiv.textContent = '请输入user_id';
+        resultDiv.className += ' error';
+        resultDiv.style.display = '';
+        return;
+      }
+      if (!gameId || isNaN(Number(gameId))) {
+        resultDiv.textContent = '请输入有效的game_id';
+        resultDiv.className += ' error';
+        resultDiv.style.display = '';
+        return;
+      }
+      const body = {
+        game_id: Number(gameId),
+        user_id: userId,
+        platform: 'desktop',
+        language: 'CN',
+        home_url: '',
+        balance: 100000
+      };
+      fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.error_code === 0 && data.data && data.data.game_url) {
+          const otk = getOtkFromUrl(data.data.game_url);
+          resultDiv.textContent = otk ? ('Token: ' + otk) : '未找到token';
+          resultDiv.className = 'result';
+        } else {
+          resultDiv.textContent = '请求失败：' + (data.msg || '未知错误');
+          resultDiv.className = 'result error';
+        }
+        resultDiv.style.display = '';
+      })
+      .catch(err => {
+        resultDiv.textContent = '请求异常：' + err;
+        resultDiv.className = 'result error';
+        resultDiv.style.display = '';
+      });
+    }
+    document.getElementById('getTokenBtn').onclick = function() {
+      requestToken('http://192.168.150.24:30001/demo/get_game_url');
+    };
+    document.getElementById('getTokenBtnProd').onclick = function() {
+      requestToken('http://3.0.111.254/demo/get_game_url');
+    };
+  </script>
+</body>
+</html>
